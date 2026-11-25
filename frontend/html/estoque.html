@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estoque | Sistema Expresso</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/javascript/auth.js" defer></script>
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/clientes.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/estoque.css">
+</head>
+<body>
+    <div id="navbar-container"></div>
+    <main class="main-container produtos-pagina estoque-pagina">
+        <header class="page-header">
+            <div class="header-title-group">
+                <a id="voltar-estoque" href="/html/produtos.html" class="btn-back-circle" aria-label="Voltar aos produtos">
+                    <i data-lucide="arrow-left"></i>
+                </a>
+                <div>
+                    <h1>Gerenciar estoque</h1>
+                    <p id="estoque-produto"></p>
+                </div>
+            </div>
+            <button type="button" id="novo-registro-estoque" class="btn-primary" disabled>
+                <i data-lucide="plus"></i>
+                Cadastrar entrada
+            </button>
+        </header>
+
+        <p id="estoque-mensagem" class="produto-mensagem" role="status" hidden></p>
+        <button type="button" id="estoque-recarregar" class="btn-acao-secundaria" hidden>Tentar carregar novamente</button>
+
+        <div id="estoque-conteudo" hidden>
+            <div class="estoque-saldo" aria-live="polite">
+                <span>Saldo em estoque</span>
+                <strong id="estoque-saldo"></strong>
+            </div>
+
+            <form id="form-estoque" class="estoque-painel" aria-labelledby="titulo-form-estoque" hidden>
+                <h2 id="titulo-form-estoque">Cadastrar entrada</h2>
+                <fieldset id="campos-estoque">
+                    <div class="estoque-form-campos">
+                        <label for="estoque-quantidade">
+                            <span id="rotulo-quantidade-estoque">Quantidade</span>
+                            <input id="estoque-quantidade" name="quantidade" type="text" inputmode="numeric"
+                                pattern="[0-9]+" maxlength="14" required>
+                        </label>
+                        <label for="estoque-data">
+                            <span>Data de entrada</span>
+                            <input id="estoque-data" name="dataEntrada" type="date" min="1000-01-01" max="9999-12-31" required>
+                        </label>
+                        <label for="estoque-local">
+                            <span>Local de armazenamento</span>
+                            <input id="estoque-local" name="local" type="text" maxlength="100" required>
+                        </label>
+                    </div>
+                    <div class="estoque-acoes">
+                        <button type="submit" id="salvar-estoque" class="btn-primary">Cadastrar</button>
+                        <button type="button" id="cancelar-estoque" class="btn-acao-secundaria">Cancelar</button>
+                    </div>
+                </fieldset>
+            </form>
+
+            <section class="estoque-painel" aria-labelledby="titulo-registros-estoque">
+                <h2 id="titulo-registros-estoque">Registros de estoque</h2>
+                <label class="estoque-busca" for="estoque-busca">
+                    <span>Pesquisar registros</span>
+                    <input id="estoque-busca" type="search" placeholder="Quantidade, data ou local">
+                </label>
+                <div class="estoque-tabela">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Quantidade</th>
+                                <th scope="col">Data de entrada</th>
+                                <th scope="col">Local</th>
+                                <th scope="col">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="estoque-registros"></tbody>
+                    </table>
+                </div>
+                <p id="estoque-lista-vazia" role="status" hidden></p>
+            </section>
+        </div>
+    </main>
+
+    <dialog id="confirmar-exclusao-estoque" class="estoque-confirmacao" aria-labelledby="titulo-excluir-estoque">
+        <form method="dialog">
+            <h2 id="titulo-excluir-estoque">Excluir registro de estoque</h2>
+            <p id="texto-excluir-estoque"></p>
+            <div class="estoque-acoes">
+                <button value="cancelar" class="btn-acao-secundaria" autofocus>Cancelar</button>
+                <button value="excluir" class="btn-acao-principal desativar">Excluir registro</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="/javascript/navbar.js"></script>
+    <script src="/javascript/estoque.js" defer></script>
+</body>
+</html>

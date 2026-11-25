@@ -1,19 +1,9 @@
 import {
     MADEIRAS_PRODUTO,
+    validarId,
     validarProduto
 } from '../validators/produtos.validator.js';
-
-const validarId = valor => {
-    const texto = String(valor ?? '');
-
-    if (!/^[1-9]\d*$/.test(texto)) return null;
-
-    const numero = Number(texto);
-
-    return Number.isSafeInteger(numero) && numero <= 4294967295
-        ? numero
-        : null;
-};
+import { executarTransacao } from '../../db/transacao.js';
 
 export function criarHandlersProdutos(pool) {
     async function listarModelosProduto(req, res) {
@@ -47,68 +37,73 @@ export function criarHandlersProdutos(pool) {
         const produto = validacao.dados;
 
         try {
-            const [modelos] = await pool.execute(
-                'SELECT id_modelo FROM Modelo WHERE id_modelo = ? LIMIT 1',
-                [produto.modeloId]
-            );
+            const resultado = await executarTransacao(pool, async conexao => {
+                // Serializa cadastros e edições para o mesmo modelo, inclusive quando a madeira é nula.
+                const [[modelo]] = await conexao.execute(
+                    'SELECT id_modelo FROM Modelo WHERE id_modelo = ? FOR UPDATE',
+                    [produto.modeloId]
+                );
 
-            if (modelos.length === 0) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Modelo não encontrado. Selecione um modelo válido.'
-                });
+                if (!modelo) {
+                    return { status: 400, message: 'Modelo não encontrado. Selecione um modelo válido.' };
+                }
+
+                const [[existente]] = await conexao.execute(
+                    `SELECT id_produto
+                     FROM Produto
+                     WHERE LOWER(TRIM(nome)) = LOWER(?)
+                       AND tipo = ?
+                       AND madeira <=> ?
+                       AND fk_id_modelo = ?
+                     LIMIT 1`,
+                    [produto.nome, produto.tipo, produto.madeira, produto.modeloId]
+                );
+
+                if (existente) {
+                    return { status: 409, message: 'Este produto já está cadastrado!' };
+                }
+
+                const [insercao] = await conexao.execute(
+                    `INSERT INTO Produto (
+                        nome,
+                        tipo,
+                        custo_medida,
+                        preco_sugerido,
+                        madeira,
+                        quantidade,
+                        medida,
+                        metragem,
+                        fk_id_modelo
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
+                    [
+                        produto.nome,
+                        produto.tipo,
+                        produto.custo,
+                        produto.preco,
+                        produto.madeira,
+                        produto.quantidade,
+                        produto.medida,
+                        produto.modeloId
+                    ]
+                );
+
+                if (produto.quantidade > 0) {
+                    await conexao.execute(
+                        'INSERT INTO Estoque (fk_id_produto, quantidade) VALUES (?, ?)',
+                        [insercao.insertId, produto.quantidade]
+                    );
+                }
+
+                return { idProduto: insercao.insertId };
+            });
+
+            if (resultado.status) {
+                return res.status(resultado.status).json({ success: false, message: resultado.message });
             }
-
-            const [existentes] = await pool.execute(
-                `SELECT id_produto
-                 FROM Produto
-                 WHERE LOWER(TRIM(nome)) = LOWER(?)
-                   AND tipo = ?
-                   AND madeira = ?
-                   AND fk_id_modelo = ?
-                 LIMIT 1`,
-                [
-                    produto.nome,
-                    produto.tipo,
-                    produto.madeira,
-                    produto.modeloId
-                ]
-            );
-
-            if (existentes.length > 0) {
-                return res.status(409).json({
-                    success: false,
-                    message: 'Este produto já está cadastrado!'
-                });
-            }
-
-            const [insercao] = await pool.execute(
-                `INSERT INTO Produto (
-                    nome,
-                    tipo,
-                    custo_medida,
-                    preco_sugerido,
-                    madeira,
-                    quantidade,
-                    medida,
-                    metragem,
-                    fk_id_modelo
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
-                [
-                    produto.nome,
-                    produto.tipo,
-                    produto.custo,
-                    produto.preco,
-                    produto.madeira,
-                    produto.quantidade,
-                    produto.medida,
-                    produto.modeloId
-                ]
-            );
 
             return res.status(201).json({
                 success: true,
-                idProduto: insercao.insertId,
+                idProduto: resultado.idProduto,
                 message: 'Operação realizada com sucesso!'
             });
         } catch (erro) {
@@ -144,6 +139,7 @@ export function criarHandlersProdutos(pool) {
         const madeira = typeof req.query?.madeira === 'string'
             ? req.query.madeira.trim()
             : '';
+        const semMadeira = madeira === 'SEM_MADEIRA';
 
         if (busca.length > 100) {
             return res.status(400).json({
@@ -152,7 +148,7 @@ export function criarHandlersProdutos(pool) {
             });
         }
 
-        if (madeira && !MADEIRAS_PRODUTO.includes(madeira)) {
+        if (madeira && !semMadeira && !MADEIRAS_PRODUTO.includes(madeira)) {
             return res.status(400).json({
                 success: false,
                 message: 'Filtro de madeira inválido.'
@@ -176,7 +172,9 @@ export function criarHandlersProdutos(pool) {
         }
 
         // aplica o filtro de madeira quando selecionado
-        if (madeira) {
+        if (semMadeira) {
+            condicoes.push('p.madeira IS NULL');
+        } else if (madeira) {
             condicoes.push('p.madeira = ?');
             parametros.push(madeira);
         }
@@ -208,7 +206,7 @@ export function criarHandlersProdutos(pool) {
 
             return res.status(200).json({
                 success: true,
-                produtos,
+                produtos: produtos.map(produto => ({ ...produto, quantidade: Number(produto.quantidade) })),
                 total: produtos.length
             });
 
@@ -263,7 +261,7 @@ export function criarHandlersProdutos(pool) {
 
             return res.json({
                 success: true,
-                produto: linhas[0]
+                produto: { ...linhas[0], quantidade: Number(linhas[0].quantidade) }
             });
 
         } catch (erro) {
@@ -287,7 +285,7 @@ export function criarHandlersProdutos(pool) {
             });
         }
 
-        const validacao = validarProduto(req.body);
+        const validacao = validarProduto(req.body, { cadastro: false });
 
         if (validacao.erro) {
             return res.status(400).json({
@@ -299,89 +297,50 @@ export function criarHandlersProdutos(pool) {
         const p = validacao.dados;
 
         try {
-            // Verificar se o produto existe.
-            const [atuais] = await pool.execute(
-                'SELECT id_produto FROM Produto WHERE id_produto = ? LIMIT 1',
-                [id]
-            );
+            const erroValidacao = await executarTransacao(pool, async conexao => {
+                const [[modelo]] = await conexao.execute(
+                    'SELECT id_modelo FROM Modelo WHERE id_modelo = ? FOR UPDATE',
+                    [p.modeloId]
+                );
+                const [[atual]] = await conexao.execute(
+                    'SELECT medida, quantidade FROM Produto WHERE id_produto = ? FOR UPDATE',
+                    [id]
+                );
 
-            if (!atuais.length) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Produto não encontrado.'
-                });
-            }
+                if (!atual) return { status: 404, message: 'Produto não encontrado.' };
+                if (!modelo) return { status: 400, message: 'Selecione um modelo válido.' };
+                if (atual.medida !== p.medida && Number(atual.quantidade) > 0) {
+                    return { status: 409, message: 'A unidade de medida só pode ser alterada com o saldo de estoque zerado.' };
+                }
 
-            // Verificar modelo.
-            const [modelos] = await pool.execute(
-                'SELECT id_modelo FROM Modelo WHERE id_modelo = ? LIMIT 1',
-                [p.modeloId]
-            );
+                const [[repetido]] = await conexao.execute(
+                    `SELECT id_produto
+                     FROM Produto
+                     WHERE LOWER(TRIM(nome)) = LOWER(?)
+                       AND tipo = ?
+                       AND madeira <=> ?
+                       AND fk_id_modelo = ?
+                       AND id_produto <> ?
+                     LIMIT 1`,
+                    [p.nome, p.tipo, p.madeira, p.modeloId, id]
+                );
 
-            if (!modelos.length) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Selecione um modelo válido.'
-                });
-            }
+                if (repetido) {
+                    return { status: 409, message: 'Já existe outro produto com esses dados!' };
+                }
 
-            // Ignorar o próprio produto ao verificar duplicidade.
-            const [repetidos] = await pool.execute(
-                `SELECT id_produto
-             FROM Produto
-             WHERE LOWER(TRIM(nome)) = LOWER(?)
-               AND tipo = ?
-               AND madeira = ?
-               AND fk_id_modelo = ?
-               AND id_produto <> ?
-             LIMIT 1`,
-                [
-                    p.nome,
-                    p.tipo,
-                    p.madeira,
-                    p.modeloId,
-                    id
-                ]
-            );
+                await conexao.execute(
+                    `UPDATE Produto
+                     SET nome = ?, tipo = ?, custo_medida = ?, preco_sugerido = ?,
+                         madeira = ?, medida = ?, fk_id_modelo = ?
+                     WHERE id_produto = ?`,
+                    [p.nome, p.tipo, p.custo, p.preco, p.madeira, p.medida, p.modeloId, id]
+                );
+                return null;
+            });
 
-            if (repetidos.length) {
-                return res.status(409).json({
-                    success: false,
-                    message: 'Já existe outro produto com esses dados!'
-                });
-            }
-
-            // Salvar alterações.
-            const [resultado] = await pool.execute(
-                `UPDATE Produto
-             SET
-                nome = ?,
-                tipo = ?,
-                custo_medida = ?,
-                preco_sugerido = ?,
-                madeira = ?,
-                quantidade = ?,
-                medida = ?,
-                fk_id_modelo = ?
-             WHERE id_produto = ?`,
-                [
-                    p.nome,
-                    p.tipo,
-                    p.custo,
-                    p.preco,
-                    p.madeira,
-                    p.quantidade,
-                    p.medida,
-                    p.modeloId,
-                    id
-                ]
-            );
-
-            if (!resultado.affectedRows) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Produto não encontrado.'
-                });
+            if (erroValidacao) {
+                return res.status(erroValidacao.status).json({ success: false, message: erroValidacao.message });
             }
 
             return res.json({

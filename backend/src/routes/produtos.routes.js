@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { permitirPerfis } from '../middlewares/auth.middleware.js';
+import { consultarEstoque, alterarEstoque } from '../controllers/estoque.controller.js';
 import {
     cadastrarProduto,
     listarModelosProduto,
@@ -51,5 +52,10 @@ router.patch(
     autorizados,
     alterarStatusProduto
 );
+
+router.get('/api/produtos/:id/estoque', autorizados, consultarEstoque);
+router.post('/api/produtos/:id/estoque', autorizados, alterarEstoque);
+router.put('/api/produtos/:id/estoque/:registroId', autorizados, alterarEstoque);
+router.delete('/api/produtos/:id/estoque/:registroId', autorizados, alterarEstoque);
 
 export default router;

@@ -1,0 +1,157 @@
+.estoque-pagina [hidden] {
+    display: none;
+}
+
+.estoque-pagina .page-header {
+    gap: 16px;
+}
+
+.estoque-pagina #estoque-produto {
+    overflow-wrap: anywhere;
+}
+
+.estoque-saldo,
+.estoque-painel {
+    margin-top: 16px;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.estoque-saldo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #475569;
+}
+
+.estoque-saldo strong {
+    color: #0f172a;
+    font-size: 24px;
+}
+
+.estoque-painel h2,
+.estoque-confirmacao h2 {
+    margin: 0 0 16px;
+    color: #0f172a;
+    font-size: 18px;
+}
+
+.estoque-painel fieldset {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.estoque-form-campos {
+    display: grid;
+    grid-template-columns: 1fr 1fr 2fr;
+    gap: 16px;
+}
+
+.estoque-painel label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.estoque-painel input {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #0f172a;
+    font: inherit;
+}
+
+.estoque-busca {
+    max-width: 340px;
+    margin-bottom: 16px;
+}
+
+.estoque-tabela {
+    overflow-x: auto;
+}
+
+.estoque-tabela table {
+    width: 100%;
+    min-width: 480px;
+    border-collapse: collapse;
+    font-size: 14px;
+    color: #334155;
+}
+
+.estoque-tabela th,
+.estoque-tabela td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.estoque-tabela th {
+    background: #f1f5f9;
+}
+
+.estoque-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.estoque-tabela .estoque-acoes {
+    margin: 0;
+}
+
+.estoque-tabela button {
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    color: #1e40af;
+    background: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.estoque-tabela button[data-acao="excluir"] {
+    color: #b91c1c;
+}
+
+.estoque-pagina button:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.estoque-confirmacao {
+    max-width: min(440px, calc(100% - 32px));
+    padding: 24px;
+    margin: auto;
+    border: 0;
+    border-radius: 12px;
+    color: #334155;
+}
+
+.estoque-confirmacao::backdrop {
+    background: rgba(15, 23, 42, 0.5);
+}
+
+@media (max-width: 650px) {
+    .estoque-form-campos {
+        grid-template-columns: 1fr;
+    }
+
+    .estoque-saldo,
+    .estoque-painel {
+        padding: 16px;
+    }
+}

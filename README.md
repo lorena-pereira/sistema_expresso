@@ -248,7 +248,7 @@ Funcionalidades já implementadas incluem cadastro e gerenciamento de clientes e
 
 ## Sprint 2 — RF021: Cadastrar Produto
 
-O módulo **Produtos e Estoque** agora abre uma listagem paginada básica, com acesso ao formulário **Cadastrar Produto**. O formulário implementa o RF021 (páginas 35 e 36 do Documento de Especificação de Requisitos): Tipo, Modelo, Madeira, Custo, Preço Sugerido e Quantidade em Estoque são obrigatórios.
+O módulo **Produtos e Estoque** abre a listagem de produtos, com acesso ao formulário **Cadastrar Produto**. Tipo, modelo, custo e preço sugerido são obrigatórios. A madeira pode ficar em branco quando não se aplica, e o saldo inicial é opcional.
 
 A estrutura atual da tabela `Produto` também define `nome` e `medida` como `NOT NULL`. Por isso, o formulário solicita adicionalmente **Nome do produto** e **Unidade de medida** para que o cadastro seja compatível com o banco existente.
 
@@ -278,4 +278,15 @@ npm test
 
 Os testes automatizados validam regras de entrada e controladores usando um banco simulado, sem exigir conexão MySQL. A gravação real deve ser conferida localmente com o banco configurado no arquivo `backend/.env`.
 
-Busca, detalhes, edição e ativação/desativação de produtos não fazem parte desta implementação e permanecem para as respectivas tarefas da Sprint 2.
+## Gerenciar estoque
+
+Em **Produtos**, selecione um produto e abra **Ações → Gerenciar estoque** nos detalhes. A tela mostra o saldo total e permite cadastrar entradas com quantidade, data e local, pesquisar registros, editar e excluir com confirmação.
+
+- Cada registro usa a unidade de medida definida no produto. O saldo inicial informado no cadastro aparece como um registro próprio.
+- Quantidades em metros aceitam até três casas decimais. Quantidades em unidades são inteiras. A unidade de medida de um produto pode ser alterada quando seu saldo está zerado.
+- A quantidade dos produtos existentes é importada como **Saldo inicial**, com data e local em branco. Ao editar esse registro, informe a data e o local correspondentes.
+- Alterações feitas no estoque atualizam o saldo na listagem e nos detalhes do produto. Os perfis `Administrador` e `Funcionario` usam as mesmas permissões do módulo de Produtos.
+
+Para um banco existente, aplique `backend/migrations/2026-11-25-estoque.sql` e depois `backend/migrations/2026-11-25-quantidade-decimal.sql` antes de iniciar a nova versão. Se a tabela `Produto` ainda não tiver a coluna `status`, aplique também `backend/migrations/2026-11-12-status-produto.sql`.
+
+Em instalações novas, `backend/schema.sql` já inclui a estrutura e os saldos de exemplo.

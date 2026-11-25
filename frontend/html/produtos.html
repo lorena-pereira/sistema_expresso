@@ -47,7 +47,8 @@
             <div class="filter-select-wrapper produtos-filtro-madeira">
                 <i data-lucide="filter"></i>
                 <select id="filtro-madeira" aria-label="Filtrar por madeira">
-                    <option value="">Todas as madeiras</option>
+                    <option value="">Todos os produtos</option>
+                    <option value="SEM_MADEIRA">Sem madeira</option>
                     <option value="ANGELIN">Angelin</option>
                     <option value="CEDRO">Cedro</option>
                     <option value="JEQUITIBÁ">Jequitibá</option>
@@ -65,6 +66,7 @@
                 <div>TIPO / MODELO</div>
                 <div>MADEIRA</div>
                 <div>PREÇO SUGERIDO</div>
+                <div>ESTOQUE</div>
                 <div>STATUS</div>
                 <div>AÇÕES</div>
             </div>
@@ -76,7 +78,7 @@
 
     <!-- MODAL DETALHES DO PRODUTO -->
     <div class="modal-overlay" id="modal-detalhes-produto" role="dialog" aria-modal="true"
-        aria-labelledby="titulo-detalhes-produto" aria-hidden="true">
+        aria-labelledby="titulo-detalhes-produto" aria-hidden="true" inert>
         <div class="modal-card modal-detalhes">
             <button type="button" class="modal-close" id="fechar-detalhes-produto" aria-label="Fechar detalhes">
                 <i data-lucide="x"></i>
@@ -152,6 +154,11 @@
             <div class="action-section">
                 <span class="section-label">AÇÕES</span>
                 <div class="actions-grid">
+                    <a id="acao-gerenciar-estoque" class="action-card btn-editar" href="#">
+                        <strong>Gerenciar estoque</strong>
+                        <span>Consultar e registrar entradas</span>
+                    </a>
+
                     <a id="acao-editar-produto" class="action-card btn-editar" href="#">
                         <strong>Editar</strong>
                         <span>Atualizar dados</span>
@@ -173,7 +180,7 @@
 
     <!-- MODAL DE CONFIRMAÇÃO -->
     <div class="modal-overlay" id="modal-confirmar-produto" role="dialog" aria-modal="true"
-        aria-labelledby="titulo-confirmar-produto" aria-hidden="true">
+        aria-labelledby="titulo-confirmar-produto" aria-hidden="true" inert>
         <div class="modal-card-status">
             <!-- Cabeçalho dinâmico -->
             <div class="status-header-aviso perigo" id="status-topo-produto">

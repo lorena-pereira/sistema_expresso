@@ -20,6 +20,31 @@ export const MADEIRAS_PRODUTO = Object.freeze([
 
 export const MEDIDAS_PRODUTO = Object.freeze(['UNIDADE', 'METROS']);
 
+export const MAXIMO_QUANTIDADE = 4294967295;
+export const ESCALA_QUANTIDADE = 1000;
+
+export function quantidadeEmMilesimos(valor) {
+    if (typeof valor !== 'number' && typeof valor !== 'string') return null;
+
+    const partes = /^(\d+)(?:[.,](\d{1,3}))?$/.exec(String(valor).trim());
+    if (!partes) return null;
+
+    const inteiros = Number(partes[1]);
+    if (inteiros > MAXIMO_QUANTIDADE) return null;
+
+    const fracao = Number((partes[2] ?? '').padEnd(3, '0'));
+    const quantidade = inteiros * ESCALA_QUANTIDADE + fracao;
+    return quantidade <= MAXIMO_QUANTIDADE * ESCALA_QUANTIDADE ? quantidade : null;
+}
+
+export function validarId(valor) {
+    if (typeof valor !== 'string' && typeof valor !== 'number') return null;
+    if (!/^[1-9]\d*$/.test(String(valor))) return null;
+
+    const numero = Number(valor);
+    return numero <= MAXIMO_QUANTIDADE ? numero : null;
+}
+
 const vazio = valor => valor === undefined || valor === null ||
     (typeof valor === 'string' && valor.trim() === '');
 
@@ -52,7 +77,7 @@ export function decimalMonetario(valor, maximo = 99999.99) {
     return numero.toFixed(2);
 }
 
-export function validarProduto(payload) {
+export function validarProduto(payload, { cadastro = true } = {}) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
         return { erro: 'Preencha todos os campos obrigatórios!' };
     }
@@ -63,10 +88,8 @@ export function validarProduto(payload) {
         'nome',
         'tipo',
         'modeloId',
-        'madeira',
         'custoMedida',
         'precoSugerido',
-        'quantidade',
         'medida'
     ];
 
@@ -78,7 +101,9 @@ export function validarProduto(payload) {
         ? payload.nome.trim().replace(/\s+/g, ' ')
         : '';
     const tipo = typeof payload.tipo === 'string' ? payload.tipo.trim() : '';
-    const madeira = typeof payload.madeira === 'string' ? payload.madeira.trim() : '';
+    const madeira = vazio(payload.madeira)
+        ? null
+        : typeof payload.madeira === 'string' ? payload.madeira.trim() : payload.madeira;
     const medida = typeof payload.medida === 'string' ? payload.medida.trim() : '';
     const modeloId = Number(payload.modeloId);
 
@@ -90,7 +115,7 @@ export function validarProduto(payload) {
         return { erro: 'Tipo de produto inválido.' };
     }
 
-    if (!MADEIRAS_PRODUTO.includes(madeira)) {
+    if (madeira !== null && !MADEIRAS_PRODUTO.includes(madeira)) {
         return { erro: 'Madeira inválida.' };
     }
 
@@ -114,17 +139,15 @@ export function validarProduto(payload) {
         return { erro: 'Preço inválido!' };
     }
 
-    if (!/^\d+$/.test(String(payload.quantidade))) {
-        return { erro: 'Quantidade em estoque inválida.' };
-    }
-
-    const quantidade = Number(payload.quantidade);
-    if (
-        !Number.isSafeInteger(quantidade) ||
-        quantidade < 0 ||
-        quantidade > 4294967295
-    ) {
-        return { erro: 'Quantidade em estoque inválida.' };
+    let quantidade;
+    if (cadastro) {
+        const saldo = vazio(payload.quantidade) ? 0 : quantidadeEmMilesimos(payload.quantidade);
+        if (saldo === null || (medida === 'UNIDADE' && saldo % ESCALA_QUANTIDADE !== 0)) {
+            return { erro: medida === 'UNIDADE'
+                ? 'Informe um saldo inicial inteiro maior ou igual a zero.'
+                : 'Informe um saldo inicial válido com até três casas decimais.' };
+        }
+        quantidade = saldo / ESCALA_QUANTIDADE;
     }
 
     return {

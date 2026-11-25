@@ -65,11 +65,26 @@ CREATE TABLE Produto (
     custo_medida DECIMAL (7,2) UNSIGNED NOT NULL,
     preco_sugerido DECIMAL (7,2) UNSIGNED NOT NULL,
     madeira ENUM ('ANGELIN', 'CEDRO', 'JEQUITIBÁ', 'VINHÁTICO'),
-    quantidade INT UNSIGNED NOT NULL,
+    quantidade DECIMAL(13,3) UNSIGNED NOT NULL,
+    status ENUM('Ativo', 'Inativo') NOT NULL DEFAULT 'Ativo',
     medida ENUM ('METROS', 'UNIDADE') NOT NULL,
     metragem DECIMAL (5,2),
     fk_id_modelo INT UNSIGNED
-);
+) ENGINE=InnoDB;
+
+CREATE TABLE Estoque (
+    id_estoque INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    fk_id_produto INT UNSIGNED NOT NULL,
+    quantidade DECIMAL(13,3) UNSIGNED NOT NULL,
+    data_entrada DATE,
+    local VARCHAR(100),
+    chave_registro CHAR(32) CHARACTER SET ascii COLLATE ascii_bin,
+    versao INT UNSIGNED NOT NULL DEFAULT 1,
+    excluido_em DATETIME,
+    UNIQUE KEY uq_estoque_registro (fk_id_produto, chave_registro),
+    KEY ix_estoque_produto (fk_id_produto, excluido_em, data_entrada),
+    CONSTRAINT fk_estoque_produto FOREIGN KEY (fk_id_produto) REFERENCES Produto (id_produto)
+) ENGINE=InnoDB;
 
 CREATE TABLE Etapa (
     id_etapa INT UNSIGNED auto_increment,
@@ -345,6 +360,9 @@ INSERT INTO Produto (nome, tipo, custo_medida, preco_sugerido, madeira, quantida
 ('Porta de Banheiro Lisa', 'PORTA', 140.00, 280.00, 'ANGELIN', 25, 'UNIDADE', 2.10, 1),
 ('Janela Correr Simples', 'JANELA', 180.00, 390.00, 'CEDRO', 18, 'UNIDADE', 1.00, 5),
 ('Puxador Inox Porta Pivotante', 'DERIVADOS', 90.00, 210.00, NULL, 20, 'UNIDADE', 0.80, 9);
+
+INSERT INTO Estoque (fk_id_produto, quantidade)
+SELECT id_produto, quantidade FROM Produto WHERE quantidade > 0;
 
 -- Tabela Pedido
 INSERT INTO Pedido (data_venda, data_prevista_entrega, valor, status, fk_id_cliente, fk_id_funcionario) VALUES

@@ -14,6 +14,13 @@ document.addEventListener('DOMContentLoaded', () => {
         style: 'currency',
         currency: 'BRL'
     });
+    const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
+
+    function formatarEstoque(produto) {
+        if (produto.quantidade == null) return '—';
+        const unidade = produto.medida === 'METROS' ? 'm' : 'un.';
+        return `${numero.format(produto.quantidade)} ${unidade}`;
+    }
 
     function exibirOuTraco(valor) {
         if (valor === null || valor === undefined) {
@@ -30,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let versaoBusca = 0;
     let temporizador;
     let temporizadorToast;
-    let ultimoFoco = null;
+    const focoAnterior = new WeakMap();
 
     const texto = (id, valor) => {
         const elemento = document.getElementById(id);
@@ -79,16 +86,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function abrirModal(elemento) {
-        ultimoFoco = document.activeElement;
+        if (elemento.classList.contains('active')) return;
+        focoAnterior.set(elemento, document.activeElement);
         elemento.classList.add('active');
         elemento.setAttribute('aria-hidden', 'false');
+        elemento.inert = false;
         elemento.querySelector('button, a')?.focus();
     }
 
     function fecharModal(elemento) {
         elemento.classList.remove('active');
+        elemento.inert = true;
         elemento.setAttribute('aria-hidden', 'true');
-        ultimoFoco?.focus();
+        focoAnterior.get(elemento)?.focus();
     }
 
     function criarElemento(tag, classe, conteudo) {
@@ -230,8 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     criarElemento(
                         'div',
                         '',
-                        `${produto.quantidade} ${produto.medida === 'METROS' ? 'm' : 'un.'
-                        }`
+                        formatarEstoque(produto)
                     ),
 
                     celulaStatus,
@@ -348,7 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             texto(
                 'detalhe-quantidade',
-                String(produto.quantidade)
+                formatarEstoque(produto)
             );
 
             texto('detalhe-produto-status', produto.status);
@@ -361,6 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // editar ficará dentro do modal
             document.getElementById('acao-editar-produto').href = `/html/cadastro-produto.html?id=${encodeURIComponent(produto.id)}`;
+            document.getElementById('acao-gerenciar-estoque').href = `/html/estoque.html?id=${encodeURIComponent(produto.id)}`;
             // impede selecionar o status atual
             document.getElementById('acao-ativar-produto').disabled = false;
             document.getElementById('acao-desativar-produto').disabled = false;
@@ -444,12 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         texto(
             'status-produto-estoque',
-            selecionado.quantidade == null
-                ? '—'
-                : `${selecionado.quantidade} ${selecionado.medida === 'METROS'
-                    ? 'm'
-                    : 'un.'
-                }`
+            formatarEstoque(selecionado)
         );
 
         // elementos dinâmicos do cabeçalho
@@ -640,4 +645,13 @@ document.addEventListener('DOMContentLoaded', () => {
     filtro.addEventListener('change', carregarProdutos);
 
     carregarProdutos();
+
+    const produtoRetorno = new URLSearchParams(location.search).get('produto');
+    if (produtoRetorno) abrirDetalhes(produtoRetorno);
+
+    window.addEventListener('pageshow', evento => {
+        if (!evento.persisted) return;
+        carregarProdutos();
+        if (selecionado && modal.classList.contains('active')) abrirDetalhes(selecionado.id);
+    });
 });

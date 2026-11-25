@@ -22,9 +22,26 @@ document.addEventListener('DOMContentLoaded', () => {
         : 'CADASTRAR PRODUTO';
 
     let temporizador;
+    const medida = form.elements.namedItem('medida');
+    const quantidade = form.elements.namedItem('quantidade');
+
+    function atualizarCamposPorMedida() {
+        const emMetros = medida.value === 'METROS';
+        const complemento = medida.value ? (emMetros ? ' por metro' : ' por unidade') : '';
+        document.getElementById('rotulo-custo-produto').textContent = `Custo${complemento} (R$)`;
+        document.getElementById('rotulo-preco-produto').textContent = `Preço sugerido${complemento} (R$)`;
+
+        if (!editando) {
+            quantidade.inputMode = emMetros ? 'decimal' : 'numeric';
+            quantidade.pattern = emMetros ? '[0-9]+([.,][0-9]{1,3})?' : '[0-9]+';
+        }
+    }
+
+    medida.addEventListener('change', atualizarCamposPorMedida);
 
     // adaptar a interface ao modo edição
     if (editando) {
+        document.getElementById('grupo-quantidade-produto').remove();
         document.title = 'Editar Produto | Sistema Expresso';
 
         const titulo = document.querySelector('.form-card h1');
@@ -141,8 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
             madeira: p.madeira,
             medida: p.medida,
             custoMedida: p.custoMedida,
-            precoSugerido: p.precoSugerido,
-            quantidade: p.quantidade
+            precoSugerido: p.precoSugerido
         };
 
         // preencher formulário
@@ -153,6 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 campo.value = String(valor ?? '');
             }
         }
+        atualizarCamposPorMedida();
 
         if (!modelos.value) {
             throw new Error(
@@ -207,13 +224,10 @@ document.addEventListener('DOMContentLoaded', () => {
             'nome',
             'tipo',
             'modeloId',
-            'madeira',
             'custoMedida',
             'precoSugerido',
-            'quantidade',
             'medida'
         ];
-
         if (obrigatorios.some(campo => String(dados[campo] ?? '').trim() === '')) {
             return mostrarToast(
                 'Preencha todos os campos obrigatórios!',
@@ -232,9 +246,11 @@ document.addEventListener('DOMContentLoaded', () => {
             return mostrarToast('Preço inválido!', true);
         }
 
-        if (!/^\d+$/.test(dados.quantidade) || Number(dados.quantidade) > 4294967295) {
+        if (!editando && !quantidade.checkValidity()) {
             return mostrarToast(
-                'Quantidade em estoque inválida.',
+                medida.value === 'METROS'
+                    ? 'Informe um saldo inicial válido com até três casas decimais.'
+                    : 'Informe um saldo inicial inteiro maior ou igual a zero.',
                 true
             );
         }

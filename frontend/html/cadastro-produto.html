@@ -66,7 +66,7 @@
                     <div class="input-group">
                         <label for="madeira">Madeira</label>
                         <select id="madeira" name="madeira">
-                            <option value="">Selecione a madeira</option>
+                            <option value="">Não se aplica</option>
                             <option value="ANGELIN">Angelin</option>
                             <option value="CEDRO">Cedro</option>
                             <option value="JEQUITIBÁ">Jequitibá</option>
@@ -84,21 +84,21 @@
                     </div>
 
                     <div class="input-group">
-                        <label for="custoMedida">Custo (R$) <span class="req">*</span></label>
+                        <label for="custoMedida"><span id="rotulo-custo-produto">Custo (R$)</span> <span class="req">*</span></label>
                         <input id="custoMedida" name="custoMedida" type="text" inputmode="decimal" maxlength="12"
                             placeholder="Ex.: 150,00" required>
                     </div>
 
                     <div class="input-group">
-                        <label for="precoSugerido">Preço sugerido (R$) <span class="req">*</span></label>
+                        <label for="precoSugerido"><span id="rotulo-preco-produto">Preço sugerido (R$)</span> <span class="req">*</span></label>
                         <input id="precoSugerido" name="precoSugerido" type="text" inputmode="decimal" maxlength="12"
                             placeholder="Ex.: 300,00" required>
                     </div>
 
-                    <div class="input-group">
-                        <label for="quantidade">Quantidade em estoque <span class="req">*</span></label>
-                        <input id="quantidade" name="quantidade" type="number" min="0" max="4294967295" step="1"
-                            placeholder="Ex.: 20" required>
+                    <div class="input-group" id="grupo-quantidade-produto">
+                        <label for="quantidade">Saldo inicial em estoque</label>
+                        <input id="quantidade" name="quantidade" type="text" inputmode="numeric" pattern="[0-9]+"
+                            maxlength="14" value="0">
                     </div>
                 </div>
 
