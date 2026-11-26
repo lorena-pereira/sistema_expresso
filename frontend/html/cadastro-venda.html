@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cadastro de venda | Sistema Expresso</title>
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/clientes.css">
+    <link rel="stylesheet" href="/css/vendas.css">
+    <script defer src="/javascript/auth.js"></script>
+    <script defer src="https://unpkg.com/lucide@latest"></script>
+    <script defer src="/javascript/navbar.js"></script>
+    <script type="module" src="/javascript/cadastro-venda.js"></script>
+</head>
+<body>
+    <div id="navbar-container"></div>
+    <main class="main-container">
+        <header class="page-header">
+            <div class="header-title-group">
+                <a class="btn-back-circle" aria-label="Voltar às vendas" href="/html/vendas.html"><span aria-hidden="true">←</span></a>
+                <div><h1 id="titulo">Cadastrar venda</h1><p>Registre os produtos e as condições do pedido.</p></div>
+            </div>
+            
+        </header>
+        <p id="mensagem" role="status" hidden></p>
+        <form id="form-venda">
+            <fieldset id="campos" disabled>
+                <section class="painel-venda">
+                    <h2>Dados do pedido</h2>
+                    <div class="grade-campos">
+                        <label class="largo">Cliente *<input id="cliente" list="clientes" placeholder="Pesquisar por nome ou documento" autocomplete="off" required></label>
+                        <datalist id="clientes"></datalist>
+                        <label>Status<select name="status"></select></label>
+                        <label>Data da venda<input type="date" name="dataVenda" required></label>
+                        <label>Entrega prevista<input type="date" name="dataEntrega"></label>
+                    </div>
+                </section>
+                <section class="painel-venda">
+                    <h2>Produtos</h2>
+                    <div id="itens"></div>
+                    <button type="button" id="adicionar" class="secundario">Adicionar produto</button>
+                </section>
+                <section class="painel-venda">
+                    <h2>Valor do pedido</h2>
+                    <div class="grade-campos">
+                        <label>Valor bruto (R$) *<input name="valorBruto" type="number" min="0" max="199999.98" step="0.01" required></label>
+                        <label>Desconto (R$)<input name="desconto" type="number" min="0" max="99999.99" step="0.01" placeholder="0,00"></label>
+                        <div class="total"><span>Valor líquido</span><output id="liquido"></output></div>
+                    </div>
+                </section>
+                <div class="acoes"><a class="secundario" href="/html/vendas.html">Cancelar</a><button class="btn-primary" id="salvar">Cadastrar venda</button></div>
+            </fieldset>
+        </form>
+        <template id="modelo-item">
+            <div class="linha-item">
+                <label>Produto *<select class="produto" required><option value="">Selecione um produto</option></select></label>
+                <label><span class="rotulo-quantidade">Quantidade *</span><input class="quantidade" type="number" value="1" min="1" step="1" required></label>
+                <div class="preco-item"><span>Preço por medida</span><strong></strong></div>
+                <button type="button" class="secundario remover">Remover</button>
+            </div>
+        </template>
+    </main>
+</body>
+</html>

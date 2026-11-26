@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vendas | Sistema Expresso</title>
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/clientes.css">
+    <link rel="stylesheet" href="/css/vendas.css">
+    <script defer src="/javascript/auth.js"></script>
+    <script defer src="https://unpkg.com/lucide@latest"></script>
+    <script defer src="/javascript/navbar.js"></script>
+    <script type="module" src="/javascript/vendas.js"></script>
+</head>
+<body>
+    <div id="navbar-container"></div>
+    <main class="main-container">
+        <header class="page-header">
+            <div class="header-title-group">
+                <a class="btn-back-circle" aria-label="Voltar ao início" href="/html/index.html"><span aria-hidden="true">←</span></a>
+                <div><h1 id="titulo">Vendas</h1><p>Consulte os pedidos e acompanhe as entregas.</p></div>
+            </div>
+            <a class="btn-primary" href="/html/cadastro-venda.html"><i data-lucide="plus"></i>Cadastrar venda</a>
+        </header>
+        <details class="painel-venda" open>
+            <summary>Pesquisar vendas</summary>
+            <form id="filtros">
+                <div class="grade-campos">
+                    <label>Cliente<input type="search" name="cliente" maxlength="100" placeholder="Nome do cliente"></label>
+                    <label>Produto<input type="search" name="produto" maxlength="100" placeholder="Nome do produto"></label>
+                    <label>Status<select name="status"><option value="">Todos, exceto excluídas</option></select></label>
+                    <label>Valor líquido (R$)<input name="valor" inputmode="decimal" placeholder="0,00"></label>
+                    <label>Desconto (R$)<input name="desconto" inputmode="decimal" placeholder="0,00"></label>
+                    <label>Data da venda<input type="date" name="dataVenda"></label>
+                    <label>Entrega prevista<input type="date" name="dataEntrega"></label>
+                </div>
+                <div class="acoes"><button type="reset" class="secundario">Limpar filtros</button><button class="btn-primary">Pesquisar</button></div>
+            </form>
+        </details>
+        <p id="mensagem" role="status" hidden></p>
+        <section aria-label="Pedidos">
+            <h2 class="titulo-lista">Histórico de vendas</h2>
+            <div class="table-container">
+                <table>
+                    <thead><tr><th>Pedido</th><th>Cliente</th><th>Venda</th><th>Entrega prevista</th><th>Valor líquido</th><th>Status</th><th>Ações</th></tr></thead>
+                    <tbody id="lista"></tbody>
+                </table>
+                <p id="estado-lista" role="status">Carregando vendas…</p>
+            </div>
+            <nav class="paginacao" aria-label="Paginação de vendas">
+                <span id="contagem" aria-live="polite"></span>
+                <button type="button" class="secundario" id="anterior" disabled>Anterior</button>
+                <button type="button" class="secundario" id="proxima" disabled>Próxima</button>
+            </nav>
+        </section>
+        <dialog id="confirmacao" aria-labelledby="pergunta">
+            <h2 id="pergunta">Deseja realmente excluir essa venda?</h2>
+            <p id="resumo-exclusao"></p>
+            <form method="dialog" class="acoes">
+                <button value="cancelar" class="secundario" autofocus>Cancelar</button>
+                <button value="excluir" class="perigo">Excluir venda</button>
+            </form>
+        </dialog>
+    </main>
+</body>
+</html>

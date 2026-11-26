@@ -8,6 +8,7 @@ import { login } from './controllers/auth.controller.js';
 import clientesRoutes from './routes/clientes.routes.js';
 import funcionariosRoutes from './routes/funcionarios.routes.js';
 import produtosRoutes from './routes/produtos.routes.js';
+import vendasRoutes from './routes/vendas.routes.js';
 
 const app = express();
 import path from 'path';
@@ -92,6 +93,7 @@ app.post('/api/auth/logout', (req, res) => {
 app.use(clientesRoutes);
 app.use(funcionariosRoutes);
 app.use(produtosRoutes);
+app.use('/api/vendas', vendasRoutes);
 
 app.use(express.static(path.join(__dirname, '../../frontend')));
 

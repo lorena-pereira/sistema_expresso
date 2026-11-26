@@ -43,7 +43,10 @@ CREATE TABLE Pedido (
     data_venda DATE NOT NULL,
     data_prevista_entrega DATE,
     valor DECIMAL (7,2) UNSIGNED NOT NULL,
-    status ENUM ('PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO', 'CANCELADO'),
+    status ENUM ('PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO', 'CANCELADO', 'EXCLUIDA'),
+    desconto DECIMAL(7,2) UNSIGNED NOT NULL DEFAULT 0,
+    versao INT UNSIGNED NOT NULL DEFAULT 1,
+    chave_cadastro CHAR(32) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
     fk_id_cliente INT UNSIGNED,
     fk_id_funcionario INT UNSIGNED
 );
@@ -51,7 +54,7 @@ CREATE TABLE Pedido (
 CREATE TABLE Item_Pedido (
     fk_id_pedido INT UNSIGNED,
     fk_id_produto INT UNSIGNED,
-    quantidade INT UNSIGNED NOT NULL,
+    quantidade DECIMAL(13,3) UNSIGNED NOT NULL,
     preco_medida DECIMAL(7,2) UNSIGNED NOT NULL,
     desconto DECIMAL(7,2) UNSIGNED,
     metragem DECIMAL (5,2),

@@ -290,3 +290,13 @@ Em **Produtos**, selecione um produto e abra **Ações → Gerenciar estoque** n
 Para um banco existente, aplique `backend/migrations/2026-11-25-estoque.sql` e depois `backend/migrations/2026-11-25-quantidade-decimal.sql` antes de iniciar a nova versão. Se a tabela `Produto` ainda não tiver a coluna `status`, aplique também `backend/migrations/2026-11-12-status-produto.sql`.
 
 Em instalações novas, `backend/schema.sql` já inclui a estrutura e os saldos de exemplo.
+
+## Vendas (RF013 a RF016)
+
+No painel inicial, **Vendas** permite cadastrar, editar, pesquisar e excluir pedidos com os perfis Administrador e Funcionário. A pesquisa combina cliente, produto, valor líquido, desconto, data da venda, entrega prevista e status. Cada página exibe até dez pedidos.
+
+O cadastro sugere o valor bruto a partir dos preços e quantidades dos produtos e permite informar um valor negociado. O desconto é em reais e o pedido armazena o valor líquido. O registro comercial é independente das entradas do módulo de estoque.
+
+A exclusão exige confirmação e marca o pedido como **Excluída**, preservando itens e parcelas. Para consultar esses pedidos, selecione o status **Excluída** na pesquisa. Como a tabela `Parcela` registra recebimentos, uma venda com pagamentos iniciados e soma recebida inferior ao valor líquido tem pagamento pendente e sua exclusão é bloqueada.
+
+Para atualizar um banco existente, execute uma vez `backend/migrations/2026-11-26-vendas.sql` no banco da aplicação. Instalações novas já incluem essas alterações em `backend/schema.sql`.
