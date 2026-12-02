@@ -54,7 +54,10 @@
         </form>
         <template id="modelo-item">
             <div class="linha-item">
-                <label>Produto *<select class="produto" required><option value="">Selecione um produto</option></select></label>
+                <label>
+                    <span>Produto * <small class="saldo-item" aria-live="polite"></small></span>
+                    <select class="produto" required><option value="">Selecione um produto</option></select>
+                </label>
                 <label><span class="rotulo-quantidade">Quantidade *</span><input class="quantidade" type="number" value="1" min="1" step="1" required></label>
                 <div class="preco-item"><span>Preço por medida</span><strong></strong></div>
                 <button type="button" class="secundario remover">Remover</button>

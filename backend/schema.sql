@@ -55,6 +55,7 @@ CREATE TABLE Item_Pedido (
     fk_id_pedido INT UNSIGNED,
     fk_id_produto INT UNSIGNED,
     quantidade DECIMAL(13,3) UNSIGNED NOT NULL,
+    quantidade_comprometida DECIMAL(13,3) UNSIGNED NOT NULL DEFAULT 0,
     preco_medida DECIMAL(7,2) UNSIGNED NOT NULL,
     desconto DECIMAL(7,2) UNSIGNED,
     metragem DECIMAL (5,2),

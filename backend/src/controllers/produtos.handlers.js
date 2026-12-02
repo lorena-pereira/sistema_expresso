@@ -4,6 +4,7 @@ import {
     validarProduto
 } from '../validators/produtos.validator.js';
 import { executarTransacao } from '../../db/transacao.js';
+import { saldoDisponivelSql, saldoFisicoSql } from '../../db/saldo-estoque.js';
 
 export function criarHandlersProdutos(pool) {
     async function listarModelosProduto(req, res) {
@@ -192,7 +193,7 @@ export function criarHandlersProdutos(pool) {
                     p.madeira,
                     p.custo_medida AS custoMedida,
                     p.preco_sugerido AS precoSugerido,
-                    p.quantidade,
+                    ${saldoDisponivelSql} AS quantidade,
                     p.medida,
                     p.status,
                     m.nome AS modelo
@@ -239,7 +240,7 @@ export function criarHandlersProdutos(pool) {
                 p.madeira,
                 p.custo_medida AS custoMedida,
                 p.preco_sugerido AS precoSugerido,
-                p.quantidade,
+                ${saldoDisponivelSql} AS quantidade,
                 p.medida,
                 p.status,
                 p.fk_id_modelo AS modeloId,
@@ -310,7 +311,7 @@ export function criarHandlersProdutos(pool) {
                 if (!atual) return { status: 404, message: 'Produto não encontrado.' };
                 if (!modelo) return { status: 400, message: 'Selecione um modelo válido.' };
                 if (atual.medida !== p.medida && Number(atual.quantidade) > 0) {
-                    return { status: 409, message: 'A unidade de medida só pode ser alterada com o saldo de estoque zerado.' };
+                    return { status: 409, message: 'A unidade de medida só pode ser alterada quando o total das entradas de estoque está zerado.' };
                 }
 
                 const [[repetido]] = await conexao.execute(
@@ -392,36 +393,36 @@ export function criarHandlersProdutos(pool) {
         }
 
         try {
-            const [resultado] = await pool.execute(
-                `UPDATE Produto
-             SET status = ?
-             WHERE id_produto = ?
-               AND status <> ?`,
-                [status, id, status]
-            );
-
-            if (!resultado.affectedRows) {
-                const [linhas] = await pool.execute(
-                    `SELECT status
-                 FROM Produto
-                 WHERE id_produto = ?
-                 LIMIT 1`,
+            const erroValidacao = await executarTransacao(pool, async conexao => {
+                const [[produto]] = await conexao.execute(
+                    'SELECT status FROM Produto WHERE id_produto = ? FOR UPDATE',
                     [id]
                 );
 
-                if (!linhas.length) {
-                    return res.status(404).json({
-                        success: false,
-                        message: 'Produto não encontrado.'
-                    });
+                if (!produto) return { status: 404, message: 'Produto não encontrado.' };
+                if (produto.status === status) {
+                    return {
+                        status: 409,
+                        message: status === 'Ativo' ? 'Produto já ativo!' : 'Produto já desativado!'
+                    };
                 }
 
-                return res.status(409).json({
-                    success: false,
-                    message: status === 'Ativo'
-                        ? 'Produto já ativo!'
-                        : 'Produto já desativado!'
-                });
+                if (status === 'Inativo') {
+                    const [[{ saldo }]] = await conexao.execute(
+                        `SELECT ${saldoFisicoSql} AS saldo FROM Produto p WHERE p.id_produto = ?`,
+                        [id]
+                    );
+                    if (Number(saldo) > 0) {
+                        return { status: 409, message: 'O produto só pode ser desativado quando o estoque estiver zerado, incluindo as quantidades reservadas em vendas.' };
+                    }
+                }
+
+                await conexao.execute('UPDATE Produto SET status = ? WHERE id_produto = ?', [status, id]);
+                return null;
+            });
+
+            if (erroValidacao) {
+                return res.status(erroValidacao.status).json({ success: false, message: erroValidacao.message });
             }
 
             return res.json({

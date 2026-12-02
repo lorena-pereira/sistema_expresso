@@ -283,11 +283,11 @@ Os testes automatizados validam regras de entrada e controladores usando um banc
 Em **Produtos**, selecione um produto e abra **Ações → Gerenciar estoque** nos detalhes. A tela mostra o saldo total e permite cadastrar entradas com quantidade, data e local, pesquisar registros, editar e excluir com confirmação.
 
 - Cada registro usa a unidade de medida definida no produto. O saldo inicial informado no cadastro aparece como um registro próprio.
-- Quantidades em metros aceitam até três casas decimais. Quantidades em unidades são inteiras. A unidade de medida de um produto pode ser alterada quando seu saldo está zerado.
+- Quantidades em metros aceitam até três casas decimais. Quantidades em unidades são inteiras. A unidade de medida de um produto pode ser alterada quando o total das entradas está zerado.
 - A quantidade dos produtos existentes é importada como **Saldo inicial**, com data e local em branco. Ao editar esse registro, informe a data e o local correspondentes.
-- Alterações feitas no estoque atualizam o saldo na listagem e nos detalhes do produto. Os perfis `Administrador` e `Funcionario` usam as mesmas permissões do módulo de Produtos.
+- As telas de produtos e estoque exibem o saldo disponível para vendas. Alterações nas entradas precisam preservar as quantidades já comprometidas. A desativação de um produto exige que o estoque físico esteja zerado, incluindo as quantidades reservadas. Os perfis `Administrador` e `Funcionario` usam as mesmas permissões do módulo de Produtos.
 
-Para um banco existente, aplique `backend/migrations/2026-11-25-estoque.sql` e depois `backend/migrations/2026-11-25-quantidade-decimal.sql` antes de iniciar a nova versão. Se a tabela `Produto` ainda não tiver a coluna `status`, aplique também `backend/migrations/2026-11-12-status-produto.sql`.
+Para um banco existente, aplique `backend/migrations/2026-11-15-estoque.sql` e depois `backend/migrations/2026-11-15-quantidade-decimal.sql` antes de iniciar a nova versão. Se a tabela `Produto` ainda não tiver a coluna `status`, aplique também `backend/migrations/2026-11-12-status-produto.sql`.
 
 Em instalações novas, `backend/schema.sql` já inclui a estrutura e os saldos de exemplo.
 
@@ -295,8 +295,8 @@ Em instalações novas, `backend/schema.sql` já inclui a estrutura e os saldos 
 
 No painel inicial, **Vendas** permite cadastrar, editar, pesquisar e excluir pedidos com os perfis Administrador e Funcionário. A pesquisa combina cliente, produto, valor líquido, desconto, data da venda, entrega prevista e status. Cada página exibe até dez pedidos.
 
-O cadastro sugere o valor bruto a partir dos preços e quantidades dos produtos e permite informar um valor negociado. O desconto é em reais e o pedido armazena o valor líquido. O registro comercial é independente das entradas do módulo de estoque.
+O cadastro sugere o valor bruto a partir dos preços e quantidades dos produtos e permite informar um valor negociado. O desconto é em reais e o pedido armazena o valor líquido. Pedidos pendentes ou em andamento reservam estoque. A conclusão mantém a quantidade indisponível para outras vendas. Cancelar ou excluir o pedido libera a quantidade que ele comprometeu. Ao editar um pedido, o saldo disponível limita a quantidade adicional.
 
 A exclusão exige confirmação e marca o pedido como **Excluída**, preservando itens e parcelas. Para consultar esses pedidos, selecione o status **Excluída** na pesquisa. Como a tabela `Parcela` registra recebimentos, uma venda com pagamentos iniciados e soma recebida inferior ao valor líquido tem pagamento pendente e sua exclusão é bloqueada.
 
-Para atualizar um banco existente, execute uma vez `backend/migrations/2026-11-26-vendas.sql` no banco da aplicação. Instalações novas já incluem essas alterações em `backend/schema.sql`.
+Para ativar a integração em um banco existente, aplique uma vez a migração `backend/migrations/2026-12-02-vendas-estoque.sql`. Se a migração `backend/migrations/2026-11-26-vendas.sql` ainda não foi aplicada, execute-a primeiro. A integração preserva o saldo já registrado e passa a contabilizar os itens novos e os acréscimos nas vendas antigas. Instalações novas já incluem essas alterações em `backend/schema.sql`.

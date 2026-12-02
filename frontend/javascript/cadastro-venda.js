@@ -9,6 +9,7 @@ const id = new URLSearchParams(location.search).get('id');
 const clientesPorNome = new Map();
 const produtos = new Map();
 const precosOriginais = new Map();
+const formatoQuantidade = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
 const chave = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
 let versao;
 let valorAutomatico = true;
@@ -52,6 +53,9 @@ function adicionarItem(item) {
         const produto = produtos.get(Number(select.value));
         const metros = produto?.medida === 'METROS';
         linha.querySelector('.rotulo-quantidade').textContent = metros ? 'Quantidade (m) *' : 'Quantidade (un.) *';
+        linha.querySelector('.saldo-item').textContent = produto
+            ? `· Saldo de ${formatoQuantidade.format(produto.quantidade)} ${metros ? 'm' : 'un.'}`
+            : '';
         quantidade.min = quantidade.step = metros ? '0.001' : '1';
         linha.querySelector('.preco-item strong').textContent = produto ? reais(precoProduto(produto.id)) : '—';
         atualizarValor();

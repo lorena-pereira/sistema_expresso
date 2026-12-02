@@ -1,6 +1,7 @@
 import pool from '../../db/db.js';
+import { saldoDisponivelSql } from '../../db/saldo-estoque.js';
 import { executarTransacao } from '../../db/transacao.js';
-import { validarId } from '../validators/produtos.validator.js';
+import { ESCALA_QUANTIDADE, quantidadeEmMilesimos, validarId } from '../validators/produtos.validator.js';
 import { dataValida, ErroVenda, moeda, validarStatus, validarVenda } from '../validators/vendas.validator.js';
 
 const camposVenda = `p.id_pedido AS id, p.fk_id_cliente AS clienteId, c.nome AS cliente,
@@ -76,9 +77,28 @@ async function bloquearVenda(conexao, id, versao) {
     return venda;
 }
 
-async function gravarItens(conexao, id, itens) {
-    const [anteriores] = await conexao.execute(
-        'SELECT fk_id_produto AS produtoId, quantidade FROM Item_Pedido WHERE fk_id_pedido = ?', [id]);
+async function carregarItens(conexao, id) {
+    const [itens] = await conexao.execute(
+        `SELECT fk_id_produto AS produtoId, quantidade, quantidade_comprometida AS quantidadeComprometida
+         FROM Item_Pedido WHERE fk_id_pedido = ?`, [id]);
+    return itens;
+}
+
+async function bloquearProdutos(conexao, itens) {
+    const ids = [...new Set(itens.map(item => item.produtoId))].sort((a, b) => a - b);
+    const produtos = new Map();
+    for (const id of ids) {
+        const [[produto]] = await conexao.execute(
+            'SELECT nome, preco_sugerido, metragem, medida, status FROM Produto WHERE id_produto = ? FOR UPDATE',
+            [id]);
+        produtos.set(id, produto);
+    }
+    return produtos;
+}
+
+async function gravarItens(conexao, id, itens, status, statusAnterior) {
+    const anteriores = await carregarItens(conexao, id);
+    const produtos = await bloquearProdutos(conexao, [...anteriores, ...itens]);
     const mantidos = new Set(itens.map(item => item.produtoId));
     for (const anterior of anteriores) {
         if (!mantidos.has(anterior.produtoId)) {
@@ -88,22 +108,51 @@ async function gravarItens(conexao, id, itens) {
     }
     const anterioresPorId = new Map(anteriores.map(item => [item.produtoId, item]));
     for (const item of itens) {
-        const [[produto]] = await conexao.execute(
-            'SELECT preco_sugerido, metragem, medida, status FROM Produto WHERE id_produto = ? FOR SHARE',
-            [item.produtoId]);
+        const produto = produtos.get(item.produtoId);
         const anterior = anterioresPorId.get(item.produtoId);
-        if (!produto || (!anterior && produto.status !== 'Ativo')) throw new ErroVenda('Selecione um produto ativo.');
-        if (anterior && Number(anterior.quantidade) === item.quantidade) continue;
-        if (produto.medida === 'UNIDADE' && !Number.isInteger(item.quantidade)) {
+        const quantidade = quantidadeEmMilesimos(item.quantidade);
+        const quantidadeAnterior = quantidadeEmMilesimos(anterior?.quantidade) ?? 0;
+        const comprometidaAnterior = quantidadeEmMilesimos(anterior?.quantidadeComprometida) ?? 0;
+        let comprometida = 0;
+        if (status !== 'CANCELADO') {
+            // Preserva o saldo inicial da integração para itens registrados antes dela.
+            const quantidadeSemBaixa = statusAnterior === 'CANCELADO' ? 0 : quantidadeAnterior - comprometidaAnterior;
+            comprometida = Math.max(0, quantidade - quantidadeSemBaixa);
+        }
+        const aumento = comprometida - comprometidaAnterior;
+        if (!produto || (produto.status !== 'Ativo' && (!anterior || aumento > 0))) {
+            throw new ErroVenda('Selecione um produto ativo.');
+        }
+        if (quantidade === quantidadeAnterior && aumento === 0) continue;
+        if (produto.medida === 'UNIDADE' && quantidade % ESCALA_QUANTIDADE !== 0) {
             throw new ErroVenda('Informe uma quantidade inteira para produtos vendidos por unidade.');
         }
+        if (aumento > 0) {
+            // O bloqueio do produto serializa as vendas. Esta leitura vê o saldo que acabou de ser confirmado.
+            const [[{ saldo }]] = await conexao.execute(
+                `SELECT ${saldoDisponivelSql} AS saldo FROM Produto p WHERE p.id_produto = ?`,
+                [item.produtoId]);
+            const disponivel = quantidadeEmMilesimos(saldo);
+            if (aumento > disponivel) {
+                const limite = (quantidade - aumento + disponivel) / ESCALA_QUANTIDADE;
+                const unidade = produto.medida === 'METROS' ? 'm' : 'un.';
+                throw new ErroVenda(
+                    `Estoque insuficiente para "${produto.nome}". A quantidade máxima neste pedido é ${limite.toLocaleString('pt-BR')} ${unidade}`,
+                    409);
+            }
+        }
+        const comprometidaSql = (comprometida / ESCALA_QUANTIDADE).toFixed(3);
         if (anterior) {
-            await conexao.execute('UPDATE Item_Pedido SET quantidade = ? WHERE fk_id_pedido = ? AND fk_id_produto = ?',
-                [item.quantidade, id, item.produtoId]);
+            await conexao.execute(
+                `UPDATE Item_Pedido SET quantidade = ?, quantidade_comprometida = ?
+                 WHERE fk_id_pedido = ? AND fk_id_produto = ?`,
+                [item.quantidade, comprometidaSql, id, item.produtoId]);
         } else {
             await conexao.execute(
-                `INSERT INTO Item_Pedido (fk_id_pedido, fk_id_produto, quantidade, preco_medida, metragem)
-                 VALUES (?, ?, ?, ?, ?)`, [id, item.produtoId, item.quantidade, produto.preco_sugerido, produto.metragem]);
+                `INSERT INTO Item_Pedido
+                    (fk_id_pedido, fk_id_produto, quantidade, quantidade_comprometida, preco_medida, metragem)
+                 VALUES (?, ?, ?, ?, ?, ?)`,
+                [id, item.produtoId, item.quantidade, comprometidaSql, produto.preco_sugerido, produto.metragem]);
         }
     }
 }
@@ -134,9 +183,9 @@ export async function salvarVenda(req, res) {
                 [...campos, req.session.usuario.idFuncionario ?? null, chave]);
             pedidoId = resultado.insertId;
         }
-        await gravarItens(conexao, pedidoId, dados.itens);
+        await gravarItens(conexao, pedidoId, dados.itens, dados.status, anterior?.status);
         return pedidoId;
-    });
+    }, { leituraConfirmada: true });
     res.status(req.vendaId ? 200 : 201).json({ success: true, id });
 }
 
@@ -149,6 +198,11 @@ export async function excluirVenda(req, res) {
         if (parcelas.length && recebido < Math.round(Number(venda.valor) * 100)) {
             throw new ErroVenda('Não é possível excluir: A venda possui pagamentos pendentes!', 409);
         }
+        const itens = await carregarItens(conexao, req.vendaId);
+        await bloquearProdutos(conexao, itens);
+        await conexao.execute(
+            'UPDATE Item_Pedido SET quantidade_comprometida = 0 WHERE fk_id_pedido = ? AND quantidade_comprometida > 0',
+            [req.vendaId]);
         await conexao.execute("UPDATE Pedido SET status = 'EXCLUIDA', versao = versao + 1 WHERE id_pedido = ?", [req.vendaId]);
     });
     res.json({ success: true, message: 'Venda excluída com sucesso!' });

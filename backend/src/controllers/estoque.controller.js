@@ -1,5 +1,6 @@
 import pool from '../../db/db.js';
 import { executarTransacao } from '../../db/transacao.js';
+import { quantidadeComprometidaSql, saldoDisponivelSql } from '../../db/saldo-estoque.js';
 import {
     ESCALA_QUANTIDADE,
     MAXIMO_QUANTIDADE,
@@ -23,7 +24,7 @@ export async function consultarEstoque(req, res) {
 
     try {
         const [linhas] = await pool.execute(
-            `SELECT p.id_produto AS produtoId, p.nome, p.medida, p.quantidade AS saldo,
+            `SELECT p.id_produto AS produtoId, p.nome, p.medida, ${saldoDisponivelSql} AS saldo,
                     e.id_estoque AS id, e.quantidade, e.local, e.versao,
                     DATE_FORMAT(e.data_entrada, '%Y-%m-%d') AS dataEntrada
              FROM Produto p
@@ -125,6 +126,16 @@ export async function alterarEstoque(req, res) {
             const saldo = quantidadeEmMilesimos(produto.quantidade) - quantidadeAnterior + quantidade;
             if (saldo < 0 || saldo > MAXIMO_QUANTIDADE * ESCALA_QUANTIDADE) {
                 return falha(409, 'A alteração deixaria o saldo do produto fora do limite permitido.');
+            }
+
+            if (quantidade < quantidadeAnterior) {
+                const [[{ comprometida }]] = await conexao.execute(
+                    `SELECT ${quantidadeComprometidaSql} AS comprometida FROM Produto p WHERE p.id_produto = ?`,
+                    [produtoId]
+                );
+                if (saldo < quantidadeEmMilesimos(comprometida)) {
+                    return falha(409, 'A alteração deixaria o estoque abaixo da quantidade já comprometida em vendas.');
+                }
             }
 
             const quantidadeSql = (quantidade / ESCALA_QUANTIDADE).toFixed(3);
